@@ -321,42 +321,42 @@
                 <h2 class="section-title"><i class="fas fa-users-cog"></i> Kelola Data Siswa (SMP & SMA)</h2>
                 <p>Ikuti 3 langkah berurutan di bawah ini untuk menambahkan daftar siswa per kelas langsung ke tab <strong>NAMA SISWA</strong> di Google Sheet:</p>
                 
-                <div style="background: #f8faff; padding: 22px; border-radius: 16px; border: 2px solid #e0e7ff; margin-bottom: 25px;">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 18px;">
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label><span class="badge" style="background:var(--primary); margin-right:5px;">1</span> Pilih Sekolah</label>
-                            <select id="admin-pilih-sekolah" class="form-control" onchange="onChangeAdminSekolah()">
-                                <option value="">-- Pilih Jenjang Sekolah --</option>
-                                <option value="SMP">SMP</option>
-                                <option value="SMA">SMA</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group" style="margin-bottom: 0;">
-                            <label><span class="badge" style="background:var(--secondary); margin-right:5px;">2</span> Pilih Kelas</label>
-                            <select id="admin-pilih-kelas" class="form-control" onchange="onChangeAdminKelas()" disabled>
-                                <option value="">-- Pilih Sekolah Terlebih Dahulu --</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div id="box-input-siswa-massal" style="display: none; border-top: 2px dashed #c7d2fe; padding-top: 18px;">
-                        <div class="form-group" style="margin-bottom: 12px;">
-                            <label>
-                                <span class="badge" style="background:var(--success); margin-right:5px;">3</span> 
-                                Masukkan Nama Semua Siswa pada <span id="label-kelas-terpilih" style="color:var(--primary); font-weight:800;"></span>
-                            </label>
-                            <p style="font-size: 0.85rem; color: #6b7280; margin-bottom: 8px;">
-                                Ketik atau tempel (paste) daftar nama siswa di bawah ini. Pisahkan setiap nama dengan <strong>baris baru (Enter)</strong> atau <strong>tanda koma (,)</strong>.
-                            </p>
-                            <textarea id="new-siswa-names-bulk" class="jawaban-esai" style="height: 140px; background: white;" placeholder="Contoh:&#10;Alex&#10;Deco&#10;Gabriel&#10;Grace"></textarea>
-                        </div>
-                        <button id="btnTambahSiswa" onclick="tambahSiswa()" class="btn btn-success">
-                            <i class="fas fa-save"></i> Simpan Semua Siswa ke Google Sheet
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                        <span id="last-sync-siswa" style="font-size:0.85rem; color:var(--success); font-weight:600;">
+                            <i class="fas fa-sync-alt"></i> Sinkronisasi otomatis aktif (tiap 15 detik)
+                        </span>
+                        <button type="button" onclick="sinkronkanGoogleSheets(true)" class="btn btn-primary btn-small" style="width:auto;">
+                            <i class="fas fa-sync"></i> Sinkronkan dengan Google Sheet Sekarang
                         </button>
                     </div>
                 </div>
                 
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Lengkap (Dari Sheet NAMA SISWA)</th>
+                                <th>Sekolah</th>
+                                <th>Kelas</th>
+                                <th>Role</th>
+                                <th>Aksi Sinkronisasi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-siswa-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ========= VIEW: REKAP NILAI (KELAS) ========= -->
+            <div id="view-rekap-nilai" class="view-section">
+                <h2 class="section-title"><i class="fas fa-clipboard-list"></i> Rekap Nilai Siswa (Leaderboard Kelas)</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
+                    <p style="margin:0;">Data ditarik langsung secara <em>real-time</em> dari tab <strong>NILAI</strong> (edit manual di Google Sheet otomatis tampil di sini).</p>
+                    <button type="button" onclick="sinkronkanGoogleSheets(true)" class="btn btn-primary btn-small" style="width:auto;">
+                        <i class="fas fa-sync"></i> Muat Ulang Nilai
+                    </button>
+                </div>
                 <div class="table-responsive">
                     <table>
                         <thead>
@@ -402,7 +402,7 @@
     <!-- ==================== JAVASCRIPT ==================== -->
     <script>
         // WAJIB: Tempelkan URL Web App (/exec) dari Google Apps Script Spreadsheet 3 Sheet Anda di sini!
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDuRw92j7CPkFvNHFem1nC1Ne_6jVHKBKYoOMVs51oGDjnDCavw6E3YjXYcBAv4dvUPg/exec";
+        const SCRIPT_URL = "TEMPEL_URL_APPS_SCRIPT_BARU_DISINI";
         const KODE_TP = "TP 3 & TP 4";
 
         function tampilPesan(msg) {
@@ -540,11 +540,16 @@
             onChangeLoginSekolah();
             renderSoal();
             sinkronkanGoogleSheets();
+            // Auto-sync setiap 15 detik agar edit manual di Google Sheet langsung muncul di Web
+            setInterval(() => {
+                sinkronkanGoogleSheets(false);
+            }, 15000);
         };
 
         // --- TARIK DATA NAMA SISWA, KELAS, DAN NILAI DARI GOOGLE SHEETS ---
-        function sinkronkanGoogleSheets() {
+        function sinkronkanGoogleSheets(tampilkanNotif = false) {
             const statusEl = document.getElementById('sync-status');
+            const lastSyncEl = document.getElementById('last-sync-siswa');
             if (SCRIPT_URL === "TEMPEL_URL_APPS_SCRIPT_BARU_DISINI" || SCRIPT_URL === "") {
                 if (statusEl) statusEl.innerHTML = '<span style="color:var(--danger);">⚠️ URL Apps Script belum dipasang di kode!</span>';
                 return;
@@ -561,8 +566,15 @@
                     renderTabelSiswa();
                     renderRekapNilai();
 
+                    const jamSekarang = new Date().toLocaleTimeString('id-ID');
                     if (statusEl) {
                         statusEl.innerHTML = `<span style="color:var(--success);"><i class="fas fa-check-circle"></i> Terhubung ke Google Sheets (${daftarSiswaCloud.length} Siswa)</span>`;
+                    }
+                    if (lastSyncEl) {
+                        lastSyncEl.innerHTML = `<i class="fas fa-check-circle"></i> Tersinkron dengan Google Sheet pukul ${jamSekarang}`;
+                    }
+                    if (tampilkanNotif) {
+                        tampilPesan("Data berhasil disinkronkan dengan Google Sheet!");
                     }
                 }
             })
@@ -693,6 +705,7 @@
                 const nama = typeof item === 'object' ? item.nama : item;
                 const kelas = (typeof item === 'object' && item.kelas) ? item.kelas : '-';
                 const sekolah = (typeof item === 'object' && item.sekolah) ? item.sekolah : ((["VII", "VIII", "IX"].includes(kelas)) ? "SMP" : (kelas !== '-' ? "SMA" : "-"));
+                const rowIndex = typeof item === 'object' ? item.rowIndex : null;
                 tbody.innerHTML += `
                     <tr>
                         <td>${index + 1}</td>
@@ -700,10 +713,57 @@
                         <td><span class="badge" style="background:var(--secondary);">${sekolah}</span></td>
                         <td><span class="badge" style="background:var(--primary);">${kelas}</span></td>
                         <td><span class="badge badge-tuntas">Siswa</span></td>
-                        <td>12345678</td>
+                        <td>
+                            ${rowIndex ? `
+                                <button type="button" class="btn btn-warning btn-small" onclick="editSiswaSheet(${rowIndex}, '${nama.replace(/'/g, "\\'")}', '${kelas}', '${sekolah}')"><i class="fas fa-edit"></i> Edit</button>
+                                <button type="button" class="btn btn-danger btn-small" onclick="hapusSiswaSheet(${rowIndex}, '${nama.replace(/'/g, "\\'")}')"><i class="fas fa-trash"></i> Hapus</button>
+                            ` : '<span style="font-size:0.8rem; color:#6b7280;">Sinkron otomatis</span>'}
+                        </td>
                     </tr>
                 `;
             });
+        }
+
+        function editSiswaSheet(rowIndex, namaLama, kelasLama, sekolahLama) {
+            const namaBaru = prompt("Edit Nama Lengkap Siswa (akan langsung berubah di Google Sheet):", namaLama);
+            if (!namaBaru || namaBaru.trim() === "" || namaBaru.trim() === namaLama) return;
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify({
+                    action: "edit_siswa",
+                    rowIndex: rowIndex,
+                    nama: namaBaru.trim(),
+                    kelas: kelasLama,
+                    sekolah: sekolahLama
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                tampilPesan("Nama siswa berhasil diperbarui di Google Sheet & Web!");
+                sinkronkanGoogleSheets(false);
+            })
+            .catch(() => tampilPesan("Gagal memperbarui data di Google Sheet."));
+        }
+
+        function hapusSiswaSheet(rowIndex, nama) {
+            if (!confirm(`Hapus "${nama}" secara permanen dari tab NAMA SISWA di Google Sheet?`)) return;
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify({
+                    action: "hapus_siswa",
+                    rowIndex: rowIndex
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                tampilPesan(`"${nama}" berhasil dihapus dari Google Sheet & Web!`);
+                sinkronkanGoogleSheets(false);
+            })
+            .catch(() => tampilPesan("Gagal menghapus data dari Google Sheet."));
         }
 
         function tambahSiswa() {
