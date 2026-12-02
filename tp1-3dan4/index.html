@@ -743,13 +743,17 @@
             })
             .then(res => res.json())
             .then(data => {
+                if (data.status === "error") {
+                    tampilPesan("Error dari Google Sheet:\n" + data.message);
+                    return;
+                }
                 bulkInput.value = '';
                 tampilPesan(`${daftarNama.length} siswa untuk ${sekolah} - Kelas ${kelas} berhasil ditambahkan ke tab NAMA SISWA di Google Sheet!`);
                 sinkronkanGoogleSheets();
             })
             .catch(err => {
                 console.error(err);
-                tampilPesan("Gagal menyimpan daftar siswa ke Google Sheet.");
+                tampilPesan("Gagal terhubung ke Google Sheet.\nPastikan SCRIPT_URL di index.html sudah diisi URL /exec terbaru dan Apps Script sudah di-Deploy sebagai 'Anyone' (New version).");
             })
             .finally(() => {
                 btnTambah.disabled = false;
