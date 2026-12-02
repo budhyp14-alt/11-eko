@@ -187,7 +187,12 @@
             <div class="form-group">
                 <label>Kelas</label>
                 <select id="login-kelas" class="form-control">
-                    <option value="">Memuat daftar kelas...</option>
+                    <option value="VII">VII (SMP)</option>
+                    <option value="VIII">VIII (SMP)</option>
+                    <option value="IX">IX (SMP)</option>
+                    <option value="X">X (SMA)</option>
+                    <option value="XI" selected>XI (SMA)</option>
+                    <option value="XII">XII (SMA)</option>
                 </select>
             </div>
             <div class="form-group">
@@ -309,11 +314,35 @@
 
             <!-- ========= VIEW: KELOLA SISWA (ADMIN ONLY) ========= -->
             <div id="view-kelola-siswa" class="view-section">
-                <h2 class="section-title"><i class="fas fa-users-cog"></i> Kelola Data Siswa (Tersinkron ke Google Sheet)</h2>
-                <p>Menambahkan nama siswa di sini akan langsung menyimpannya ke tab <strong>NAMA SISWA</strong> di Google Sheet sehingga muncul di semua komputer/HP siswa.</p>
-                <div class="admin-controls">
-                    <input type="text" id="new-siswa-name" class="form-control" placeholder="Ketik Nama Siswa Baru" style="width: 280px;">
-                    <button id="btnTambahSiswa" onclick="tambahSiswa()" class="btn btn-success"><i class="fas fa-plus"></i> Tambah ke Google Sheet</button>
+                <h2 class="section-title"><i class="fas fa-users-cog"></i> Kelola Data Siswa & Kelas (SMP - SMA)</h2>
+                <p>Menambahkan nama siswa dan kelas di sini akan langsung menyimpannya ke tab <strong>NAMA SISWA</strong> dan <strong>KELAS</strong> di Google Sheet sehingga muncul di semua komputer/HP siswa.</p>
+                
+                <div class="admin-controls" style="align-items: center;">
+                    <input type="text" id="new-siswa-name" class="form-control" placeholder="Ketik Nama Siswa Baru" style="width: 260px;">
+                    <select id="new-siswa-kelas" class="form-control" style="width: 170px;">
+                        <option value="VII">Kelas VII</option>
+                        <option value="VIII">Kelas VIII</option>
+                        <option value="IX">Kelas IX</option>
+                        <option value="X">Kelas X</option>
+                        <option value="XI" selected>Kelas XI</option>
+                        <option value="XII">Kelas XII</option>
+                    </select>
+                    <button id="btnTambahSiswa" onclick="tambahSiswa()" class="btn btn-success"><i class="fas fa-plus"></i> Tambah Siswa ke Sheet</button>
+                </div>
+
+                <div style="margin: 20px 0; padding: 15px; background: #f8faff; border-radius: 12px; border: 1px solid #e0e7ff;">
+                    <h4 style="color: var(--primary); margin-bottom: 10px;"><i class="fas fa-school"></i> Sinkronisasi 6 Jenjang Kelas SMP & SMA (VII - XII)</h4>
+                    <div class="admin-controls" style="margin-bottom: 0; align-items: center;">
+                        <select id="new-kelas-input" class="form-control" style="width: 200px;">
+                            <option value="VII">VII</option>
+                            <option value="VIII">VIII</option>
+                            <option value="IX">IX</option>
+                            <option value="X">X</option>
+                            <option value="XI">XI</option>
+                            <option value="XII">XII</option>
+                        </select>
+                        <button id="btnTambahKelas" onclick="tambahKelas()" class="btn btn-primary" style="width: auto;"><i class="fas fa-plus-circle"></i> Tambah Kelas ke Sheet</button>
+                    </div>
                 </div>
                 
                 <div class="table-responsive">
@@ -322,6 +351,7 @@
                             <tr>
                                 <th>No</th>
                                 <th>Nama Lengkap (Dari Sheet NAMA SISWA)</th>
+                                <th>Kelas</th>
                                 <th>Role</th>
                                 <th>Password Default</th>
                             </tr>
@@ -359,7 +389,7 @@
     <!-- ==================== JAVASCRIPT ==================== -->
     <script>
         // WAJIB: Tempelkan URL Web App (/exec) dari Google Apps Script Spreadsheet 3 Sheet Anda di sini!
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDuRw92j7CPkFvNHFem1nC1Ne_6jVHKBKYoOMVs51oGDjnDCavw6E3YjXYcBAv4dvUPg/exec";
+        const SCRIPT_URL = "TEMPEL_URL_APPS_SCRIPT_BARU_DISINI";
         const KODE_TP = "TP 3 & TP 4";
 
         function tampilPesan(msg) {
@@ -407,8 +437,9 @@
         ];
 
         // Daftar Pengguna & Kelas (Otomatis terisi dari Google Sheets)
+        const DEFAULT_KELAS_LIST = ["VII", "VIII", "IX", "X", "XI", "XII"];
         let daftarSiswaCloud = [];
-        let daftarKelasCloud = [];
+        let daftarKelasCloud = [...DEFAULT_KELAS_LIST];
         let scores = [];
         let currentUser = null;
 
@@ -423,26 +454,35 @@
                 if (daftarSiswaCloud.length === 0) {
                     selectName.innerHTML = '<option value="">Belum ada data siswa di Sheet</option>';
                 } else {
-                    daftarSiswaCloud.forEach(nama => {
-                        selectName.innerHTML += `<option value="${nama}">${nama}</option>`;
+                    daftarSiswaCloud.forEach(item => {
+                        const nama = typeof item === 'object' ? item.nama : item;
+                        const kelasInfo = (typeof item === 'object' && item.kelas) ? ` (${item.kelas})` : '';
+                        selectName.innerHTML += `<option value="${nama}" data-kelas="${typeof item === 'object' ? (item.kelas || '') : ''}">${nama}${kelasInfo}</option>`;
                     });
                 }
             }
         }
 
         function updateKelasDropdown() {
-            const selectKelas = document.getElementById('login-kelas');
-            selectKelas.innerHTML = '';
-            if (daftarKelasCloud.length === 0) {
-                selectKelas.innerHTML = '<option value="XI">XI</option>';
-            } else {
-                daftarKelasCloud.forEach(kls => {
+            const sumberKelas = daftarKelasCloud.length > 0 ? daftarKelasCloud : DEFAULT_KELAS_LIST;
+            ['login-kelas', 'new-siswa-kelas'].forEach(elId => {
+                const selectKelas = document.getElementById(elId);
+                if (!selectKelas) return;
+                const prevVal = selectKelas.value;
+                selectKelas.innerHTML = '';
+                sumberKelas.forEach(kls => {
                     selectKelas.innerHTML += `<option value="${kls}">${kls}</option>`;
                 });
-            }
+                if (sumberKelas.includes(prevVal)) {
+                    selectKelas.value = prevVal;
+                } else if (sumberKelas.includes("XI")) {
+                    selectKelas.value = "XI";
+                }
+            });
         }
 
         window.onload = () => {
+            updateKelasDropdown();
             renderSoal();
             sinkronkanGoogleSheets();
         };
@@ -460,7 +500,12 @@
             .then(data => {
                 if (data.status === "success") {
                     daftarSiswaCloud = data.siswa || [];
-                    daftarKelasCloud = data.kelas || [];
+                    if (Array.isArray(data.kelas) && data.kelas.length > 0) {
+                        const gabungan = [...new Set([...DEFAULT_KELAS_LIST, ...data.kelas])];
+                        daftarKelasCloud = gabungan;
+                    } else {
+                        daftarKelasCloud = [...DEFAULT_KELAS_LIST];
+                    }
                     scores = data.scores || [];
 
                     updateUserDropdown();
@@ -580,15 +625,18 @@
             tbody.innerHTML = '';
             
             if (daftarSiswaCloud.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Belum ada data di sheet NAMA SISWA.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Belum ada data di sheet NAMA SISWA.</td></tr>`;
                 return;
             }
 
-            daftarSiswaCloud.forEach((nama, index) => {
+            daftarSiswaCloud.forEach((item, index) => {
+                const nama = typeof item === 'object' ? item.nama : item;
+                const kelas = (typeof item === 'object' && item.kelas) ? item.kelas : '-';
                 tbody.innerHTML += `
                     <tr>
                         <td>${index + 1}</td>
                         <td style="font-weight:600;">${nama}</td>
+                        <td><span class="badge" style="background:var(--primary);">${kelas}</span></td>
                         <td><span class="badge badge-tuntas">Siswa</span></td>
                         <td>12345678</td>
                     </tr>
@@ -598,7 +646,9 @@
 
         function tambahSiswa() {
             const nameInput = document.getElementById('new-siswa-name');
+            const kelasSelect = document.getElementById('new-siswa-kelas');
             const name = nameInput.value.trim();
+            const kelas = kelasSelect ? kelasSelect.value : 'XI';
             const btnTambah = document.getElementById('btnTambahSiswa');
             
             if (!name) { tampilPesan("Nama siswa tidak boleh kosong!"); return; }
@@ -609,12 +659,12 @@
             fetch(SCRIPT_URL, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain" },
-                body: JSON.stringify({ action: "tambah_siswa", nama: name })
+                body: JSON.stringify({ action: "tambah_siswa", nama: name, kelas: kelas })
             })
             .then(res => res.json())
             .then(data => {
                 nameInput.value = '';
-                tampilPesan(`Siswa "${name}" berhasil ditambahkan ke tab NAMA SISWA di Google Sheet!`);
+                tampilPesan(`Siswa "${name}" (Kelas ${kelas}) berhasil ditambahkan ke tab NAMA SISWA di Google Sheet!`);
                 sinkronkanGoogleSheets();
             })
             .catch(err => {
@@ -623,7 +673,35 @@
             })
             .finally(() => {
                 btnTambah.disabled = false;
-                btnTambah.innerHTML = '<i class="fas fa-plus"></i> Tambah ke Google Sheet';
+                btnTambah.innerHTML = '<i class="fas fa-plus"></i> Tambah Siswa ke Sheet';
+            });
+        }
+
+        function tambahKelas() {
+            const kelasSelect = document.getElementById('new-kelas-input');
+            const kelasVal = kelasSelect.value;
+            const btnKelas = document.getElementById('btnTambahKelas');
+
+            btnKelas.disabled = true;
+            btnKelas.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify({ action: "tambah_kelas", kelas: kelasVal })
+            })
+            .then(res => res.json())
+            .then(data => {
+                tampilPesan(`Kelas "${kelasVal}" berhasil disinkronkan ke tab KELAS di Google Sheet!`);
+                sinkronkanGoogleSheets();
+            })
+            .catch(err => {
+                console.error(err);
+                tampilPesan("Gagal menambahkan kelas ke Google Sheet.");
+            })
+            .finally(() => {
+                btnKelas.disabled = false;
+                btnKelas.innerHTML = '<i class="fas fa-plus-circle"></i> Tambah Kelas ke Sheet';
             });
         }
 
