@@ -35,14 +35,12 @@
             overflow-x: hidden;
         }
 
-        /* --- ANIMATIONS --- */
         @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
         
         .animate-fade { animation: fadeIn 0.8s ease-out forwards; }
         .animate-pulse-fast { animation: pulse 2s infinite; }
 
-        /* --- LOGIN SECTION --- */
         #login-section {
             display: flex;
             justify-content: center;
@@ -63,10 +61,10 @@
             border-top: 5px solid var(--secondary);
         }
 
-        .login-card h2 { color: var(--primary); margin-bottom: 20px; font-weight: 800; font-size: 2em; }
+        .login-card h2 { color: var(--primary); margin-bottom: 10px; font-weight: 800; font-size: 2em; }
         
-        .form-group { margin-bottom: 20px; text-align: left; }
-        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--dark); }
+        .form-group { margin-bottom: 18px; text-align: left; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; color: var(--dark); }
         .form-control {
             width: 100%; padding: 12px 15px; border: 2px solid #ddd;
             border-radius: 10px; font-size: 1rem; outline: none; transition: 0.3s;
@@ -87,7 +85,6 @@
         
         .lupa-pass { display: block; margin-top: 15px; font-size: 0.9rem; color: var(--secondary); cursor: pointer; text-decoration: underline; }
 
-        /* --- DASHBOARD LAYOUT --- */
         #app-section { display: none; }
         
         nav.navbar {
@@ -113,11 +110,9 @@
         p { margin-bottom: 15px; line-height: 1.7; }
         ul, ol { margin-left: 25px; margin-bottom: 15px; line-height: 1.7; }
 
-        /* --- STYLING KONTEN MATERI --- */
         .materi-box { background: #f8faff; border-left: 5px solid var(--primary); padding: 20px; border-radius: 0 15px 15px 0; margin-bottom: 20px; }
         .pemantik-box { background: linear-gradient(135deg, var(--secondary), #ff8a00); color: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; }
         
-        /* --- SOAL & LKPD --- */
         .question-card { background: var(--light); border: 2px solid #e5e7eb; border-radius: 15px; padding: 20px; margin-bottom: 20px; transition: 0.3s; }
         .question-card:hover { border-color: var(--primary); transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
         .question-text { font-weight: 600; font-size: 1.1rem; margin-bottom: 15px; color: var(--dark); }
@@ -126,7 +121,6 @@
         textarea.jawaban-esai { width: 100%; height: 100px; padding: 15px; border-radius: 10px; border: 2px solid #ddd; resize: vertical; font-family: 'Poppins', sans-serif; }
         textarea.jawaban-esai:focus { border-color: var(--primary); outline: none; }
 
-        /* --- TABLES --- */
         .table-responsive { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; margin: 20px 0; background: white; }
         th, td { padding: 15px; border: 1px solid #ddd; text-align: left; }
@@ -137,9 +131,18 @@
         .badge-tuntas { background: var(--success); }
         .badge-remedial { background: var(--danger); }
 
-        /* --- DASHBOARD ADMIN KHUSUS --- */
         .admin-controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
         .kunci-jawaban { background: #ecfdf5; border-left: 5px solid var(--success); padding: 20px; margin-top: 20px; display: none; }
+
+        /* Kotak Pesan Kustom (Pengganti alert) */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 999;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-box {
+            background: white; padding: 30px; border-radius: 20px; max-width: 420px; width: 100%;
+            text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border-top: 5px solid var(--primary);
+        }
 
         @media (max-width: 768px) {
             .nav-links { justify-content: center; width: 100%; margin-top: 15px; }
@@ -150,11 +153,23 @@
 </head>
 <body>
 
+    <!-- ==================== KOTAK PESAN NOTIFIKASI ==================== -->
+    <div id="custom-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="color:var(--primary); margin-bottom:10px;"><i class="fas fa-info-circle"></i> Informasi</h3>
+            <p id="modal-message" style="white-space: pre-line; margin-bottom:20px;"></p>
+            <button onclick="tutupModal()" class="btn btn-primary" style="width:auto; padding:10px 30px;">OK</button>
+        </div>
+    </div>
+
     <!-- ==================== BAGIAN LOGIN ==================== -->
     <section id="login-section" class="animate-fade">
         <div class="login-card">
             <h2><i class="fas fa-user-graduate"></i> Portal Belajar</h2>
-            <p style="color: #6b7280; margin-bottom: 25px;">Ekonomi Kelas 11 - Bab 1</p>
+            <p style="color: #6b7280; margin-bottom: 10px;">Ekonomi Kelas 11 - Bab 1</p>
+            <p id="sync-status" style="font-size: 0.85rem; color: var(--primary); margin-bottom: 15px; font-weight: 600;">
+                <i class="fas fa-spinner fa-spin"></i> Menghubungkan ke Google Sheets...
+            </p>
             
             <div class="form-group">
                 <label>Jabatan</label>
@@ -165,22 +180,22 @@
             </div>
             <div class="form-group">
                 <label>Nama Pengguna</label>
-                <select id="login-name" class="form-control"></select>
+                <select id="login-name" class="form-control">
+                    <option value="">Memuat daftar nama...</option>
+                </select>
             </div>
             <div class="form-group">
                 <label>Kelas</label>
                 <select id="login-kelas" class="form-control">
-                    <option value="Grade 10">Grade 10</option>
-                    <option value="Grade 11">Grade 11</option>
-                    <option value="Grade 12">Grade 12</option>
+                    <option value="">Memuat daftar kelas...</option>
                 </select>
             </div>
             <div class="form-group">
                 <label>Password</label>
-                <input type="password" id="login-pass" class="form-control" placeholder="Masukkan Password (Default: 12345678)">
+                <input type="password" id="login-pass" class="form-control" placeholder="Password (Default: 12345678)">
             </div>
             <button onclick="prosesLogin()" class="btn btn-primary animate-pulse-fast"><i class="fas fa-sign-in-alt"></i> MASUK</button>
-            <span class="lupa-pass" onclick="alert('Silakan hubungi Guru/Admin Anda untuk mereset password.')">Lupa Password?</span>
+            <span class="lupa-pass" onclick="tampilPesan('Silakan hubungi Guru/Admin Anda untuk mereset password.')">Lupa Password?</span>
         </div>
     </section>
 
@@ -294,15 +309,11 @@
 
             <!-- ========= VIEW: KELOLA SISWA (ADMIN ONLY) ========= -->
             <div id="view-kelola-siswa" class="view-section">
-                <h2 class="section-title"><i class="fas fa-users-cog"></i> Kelola Data Siswa</h2>
+                <h2 class="section-title"><i class="fas fa-users-cog"></i> Kelola Data Siswa (Tersinkron ke Google Sheet)</h2>
+                <p>Menambahkan nama siswa di sini akan langsung menyimpannya ke tab <strong>NAMA SISWA</strong> di Google Sheet sehingga muncul di semua komputer/HP siswa.</p>
                 <div class="admin-controls">
-                    <input type="text" id="new-siswa-name" class="form-control" placeholder="Nama Siswa Baru" style="width: 250px;">
-                    <select id="new-siswa-kelas" class="form-control" style="width: 150px;">
-                        <option value="Grade 10">Grade 10</option>
-                        <option value="Grade 11">Grade 11</option>
-                        <option value="Grade 12">Grade 12</option>
-                    </select>
-                    <button onclick="tambahSiswa()" class="btn btn-success"><i class="fas fa-plus"></i> Tambah Siswa</button>
+                    <input type="text" id="new-siswa-name" class="form-control" placeholder="Ketik Nama Siswa Baru" style="width: 280px;">
+                    <button id="btnTambahSiswa" onclick="tambahSiswa()" class="btn btn-success"><i class="fas fa-plus"></i> Tambah ke Google Sheet</button>
                 </div>
                 
                 <div class="table-responsive">
@@ -310,10 +321,9 @@
                         <thead>
                             <tr>
                                 <th>No</th>
-                                <th>Nama Lengkap</th>
-                                <th>Kelas</th>
+                                <th>Nama Lengkap (Dari Sheet NAMA SISWA)</th>
                                 <th>Role</th>
-                                <th>Aksi</th>
+                                <th>Password Default</th>
                             </tr>
                         </thead>
                         <tbody id="tabel-siswa-body"></tbody>
@@ -324,7 +334,7 @@
             <!-- ========= VIEW: REKAP NILAI (KELAS) ========= -->
             <div id="view-rekap-nilai" class="view-section">
                 <h2 class="section-title"><i class="fas fa-clipboard-list"></i> Rekap Nilai Siswa (Leaderboard Kelas)</h2>
-                <p>Data di bawah ini disinkronkan langsung secara *real-time* dari Google Sheets.</p>
+                <p>Data di bawah ini ditarik langsung secara <em>real-time</em> dari tab <strong>NILAI</strong> di Google Sheets.</p>
                 <div class="table-responsive">
                     <table>
                         <thead>
@@ -348,8 +358,17 @@
 
     <!-- ==================== JAVASCRIPT ==================== -->
     <script>
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxL8r9cTU9tKC2Bq2yKE2Z_gCgGo0za6ej1Wccc-wfMDcg-oyrArbG6PKONnUDHRynmRg/exec";
+        // WAJIB: Tempelkan URL Web App (/exec) dari Google Apps Script Spreadsheet 3 Sheet Anda di sini!
+        const SCRIPT_URL = "TEMPEL_URL_APPS_SCRIPT_BARU_DISINI";
         const KODE_TP = "TP 3 & TP 4";
+
+        function tampilPesan(msg) {
+            document.getElementById('modal-message').innerText = msg;
+            document.getElementById('custom-modal').style.display = 'flex';
+        }
+        function tutupModal() {
+            document.getElementById('custom-modal').style.display = 'none';
+        }
 
         const soalPG = [
             { t: "TP3", q: "1. Proses menetapkan tujuan dan langkah-langkah yang harus dilakukan untuk mencapainya dalam sebuah badan usaha disebut...", opts: ["Organizing", "Planning", "Actuating", "Controlling", "Evaluating"], ans: 1 },
@@ -387,11 +406,9 @@
             "10. (TP4) Mengapa dalam mengembangkan solusi, pengusaha disarankan memiliki alternatif (Rencana A, Rencana B)?"
         ];
 
-        let users = JSON.parse(localStorage.getItem('eco_users')) || [
-            { id: 1, name: 'Bapak/Ibu Guru', role: 'Admin', kelas: 'Grade 11', password: '12345678' },
-            { id: 2, name: 'Siswa Contoh', role: 'Siswa', kelas: 'Grade 11', password: '12345678' }
-        ];
-        
+        // Daftar Pengguna & Kelas (Otomatis terisi dari Google Sheets)
+        let daftarSiswaCloud = [];
+        let daftarKelasCloud = [];
         let scores = [];
         let currentUser = null;
 
@@ -400,21 +417,67 @@
             const selectName = document.getElementById('login-name');
             selectName.innerHTML = '';
             
-            const filteredUsers = users.filter(u => u.role === role);
-            if(filteredUsers.length === 0) {
-                selectName.innerHTML = '<option value="">Belum ada data</option>';
-                return;
+            if (role === 'Admin') {
+                selectName.innerHTML = '<option value="Bapak/Ibu Guru">Bapak/Ibu Guru</option>';
+            } else {
+                if (daftarSiswaCloud.length === 0) {
+                    selectName.innerHTML = '<option value="">Belum ada data siswa di Sheet</option>';
+                } else {
+                    daftarSiswaCloud.forEach(nama => {
+                        selectName.innerHTML += `<option value="${nama}">${nama}</option>`;
+                    });
+                }
             }
-            filteredUsers.forEach(u => {
-                selectName.innerHTML += `<option value="${u.name}">${u.name}</option>`;
-            });
+        }
+
+        function updateKelasDropdown() {
+            const selectKelas = document.getElementById('login-kelas');
+            selectKelas.innerHTML = '';
+            if (daftarKelasCloud.length === 0) {
+                selectKelas.innerHTML = '<option value="XI">XI</option>';
+            } else {
+                daftarKelasCloud.forEach(kls => {
+                    selectKelas.innerHTML += `<option value="${kls}">${kls}</option>`;
+                });
+            }
         }
 
         window.onload = () => {
-            updateUserDropdown();
             renderSoal();
-            ambilDataSheets();
+            sinkronkanGoogleSheets();
         };
+
+        // --- TARIK DATA NAMA SISWA, KELAS, DAN NILAI DARI GOOGLE SHEETS ---
+        function sinkronkanGoogleSheets() {
+            const statusEl = document.getElementById('sync-status');
+            if (SCRIPT_URL === "TEMPEL_URL_APPS_SCRIPT_BARU_DISINI" || SCRIPT_URL === "") {
+                if (statusEl) statusEl.innerHTML = '<span style="color:var(--danger);">⚠️ URL Apps Script belum dipasang di kode!</span>';
+                return;
+            }
+
+            fetch(`${SCRIPT_URL}?_=${Date.now()}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "success") {
+                    daftarSiswaCloud = data.siswa || [];
+                    daftarKelasCloud = data.kelas || [];
+                    scores = data.scores || [];
+
+                    updateUserDropdown();
+                    updateKelasDropdown();
+                    renderTabelSiswa();
+                    renderRekapNilai();
+
+                    if (statusEl) {
+                        statusEl.innerHTML = `<span style="color:var(--success);"><i class="fas fa-check-circle"></i> Terhubung ke Google Sheets (${daftarSiswaCloud.length} Siswa)</span>`;
+                    }
+                }
+            })
+            .catch(err => {
+                console.error("Gagal sinkronisasi:", err);
+                if (statusEl) statusEl.innerHTML = '<span style="color:var(--danger);">❌ Gagal terhubung ke Google Sheets</span>';
+            });
+        }
 
         function renderSoal() {
             const pgContainer = document.getElementById('pg-container');
@@ -448,16 +511,13 @@
             const kelas = document.getElementById('login-kelas').value;
             const pass = document.getElementById('login-pass').value;
 
-            if(!name) { alert("Nama pengguna belum dipilih!"); return; }
-            if(!pass) { alert("Silakan masukkan password!"); return; }
-
-            const user = users.find(u => u.name === name && u.role === role && u.kelas === kelas);
-            if(!user || user.password !== pass) {
-                alert("Data atau Password salah!");
+            if (!name) { tampilPesan("Nama pengguna belum dipilih!"); return; }
+            if (pass !== "12345678") {
+                tampilPesan("Password salah! (Gunakan password default: 12345678)");
                 return;
             }
 
-            currentUser = user;
+            currentUser = { name: name, role: role, kelas: kelas };
             setupDashboard();
             
             document.getElementById('login-section').style.display = 'none';
@@ -470,7 +530,7 @@
             document.getElementById('app-section').style.display = 'none';
             document.getElementById('login-section').style.display = 'flex';
             document.getElementById('login-pass').value = '';
-            updateUserDropdown();
+            sinkronkanGoogleSheets();
         }
 
         function setupDashboard() {
@@ -484,7 +544,7 @@
 
             const btnAction = document.getElementById('action-evaluasi');
 
-            if(currentUser.role === 'Admin') {
+            if (currentUser.role === 'Admin') {
                 navContainer.innerHTML += `<div class="nav-item" onclick="switchView('view-kelola-siswa', this)">Kelola Siswa</div>`;
                 document.getElementById('kunci-jawaban-section').style.display = 'block';
                 document.getElementById('refleksi-guru-section').style.display = 'block';
@@ -497,7 +557,7 @@
             }
 
             switchView('view-tp3', navContainer.children[0]);
-            ambilDataSheets();
+            sinkronkanGoogleSheets();
         }
 
         function switchView(viewId, el) {
@@ -505,112 +565,89 @@
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
             
             document.getElementById(viewId).classList.add('active');
-            if(el) el.classList.add('active');
+            if (el) el.classList.add('active');
             window.scrollTo(0, 0);
             
-            if(viewId === 'view-rekap-nilai') {
-                ambilDataSheets();
+            if (viewId === 'view-rekap-nilai' || viewId === 'view-kelola-siswa') {
+                sinkronkanGoogleSheets();
             }
         }
 
-        function simpanDataUsers() {
-            localStorage.setItem('eco_users', JSON.stringify(users));
-        }
-
+        // --- KELOLA SISWA LANGSUNG KE GOOGLE SHEETS ---
         function renderTabelSiswa() {
             const tbody = document.getElementById('tabel-siswa-body');
+            if (!tbody) return;
             tbody.innerHTML = '';
-            users.forEach((u, index) => {
+            
+            if (daftarSiswaCloud.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Belum ada data di sheet NAMA SISWA.</td></tr>`;
+                return;
+            }
+
+            daftarSiswaCloud.forEach((nama, index) => {
                 tbody.innerHTML += `
                     <tr>
                         <td>${index + 1}</td>
-                        <td>${u.name}</td>
-                        <td>${u.kelas}</td>
-                        <td><span class="badge ${u.role === 'Admin' ? 'badge-remedial' : 'badge-tuntas'}">${u.role}</span></td>
-                        <td>
-                            <button class="btn btn-warning btn-small" onclick="editSiswa(${u.id})">Edit</button>
-                            <button class="btn btn-primary btn-small" onclick="resetPassword(${u.id})">Reset</button>
-                            <button class="btn btn-danger btn-small" onclick="hapusSiswa(${u.id})">Hapus</button>
-                        </td>
+                        <td style="font-weight:600;">${nama}</td>
+                        <td><span class="badge badge-tuntas">Siswa</span></td>
+                        <td>12345678</td>
                     </tr>
                 `;
             });
         }
 
         function tambahSiswa() {
-            const name = document.getElementById('new-siswa-name').value.trim();
-            const kelas = document.getElementById('new-siswa-kelas').value;
-            if(!name) { alert("Nama tidak boleh kosong!"); return; }
+            const nameInput = document.getElementById('new-siswa-name');
+            const name = nameInput.value.trim();
+            const btnTambah = document.getElementById('btnTambahSiswa');
             
-            const newId = users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1;
-            users.push({ id: newId, name: name, role: 'Siswa', kelas: kelas, password: '12345678' });
-            
-            document.getElementById('new-siswa-name').value = '';
-            simpanDataUsers();
-            renderTabelSiswa();
-            alert("Siswa berhasil ditambahkan!");
-        }
+            if (!name) { tampilPesan("Nama siswa tidak boleh kosong!"); return; }
 
-        function hapusSiswa(id) {
-            if(confirm("Yakin ingin menghapus?")) {
-                users = users.filter(u => u.id !== id);
-                simpanDataUsers();
-                renderTabelSiswa();
-            }
-        }
+            btnTambah.disabled = true;
+            btnTambah.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
 
-        function resetPassword(id) {
-            if(confirm("Reset password menjadi 12345678?")) {
-                const user = users.find(u => u.id === id);
-                if(user) { user.password = '12345678'; simpanDataUsers(); alert("Password direset."); }
-            }
-        }
-
-        function editSiswa(id) {
-            const user = users.find(u => u.id === id);
-            if(user) {
-                const newName = prompt("Edit Nama Lengkap:", user.name);
-                if(newName && newName.trim() !== '') { user.name = newName.trim(); simpanDataUsers(); renderTabelSiswa(); }
-            }
-        }
-
-        function ambilDataSheets() {
-            fetch(SCRIPT_URL)
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify({ action: "tambah_siswa", nama: name })
+            })
             .then(res => res.json())
             .then(data => {
-                if(data.status === "success" && data.scores) {
-                    scores = data.scores;
-                    renderRekapNilai();
-                }
+                nameInput.value = '';
+                tampilPesan(`Siswa "${name}" berhasil ditambahkan ke tab NAMA SISWA di Google Sheet!`);
+                sinkronkanGoogleSheets();
             })
-            .catch(err => console.log("Gagal memuat rekap online:", err));
+            .catch(err => {
+                console.error(err);
+                tampilPesan("Gagal menyimpan nama siswa ke Google Sheet.");
+            })
+            .finally(() => {
+                btnTambah.disabled = false;
+                btnTambah.innerHTML = '<i class="fas fa-plus"></i> Tambah ke Google Sheet';
+            });
         }
 
+        // --- KIRIM NILAI KE GOOGLE SHEETS & TAMPILKAN REKAP ---
         function hitungSkor() {
             let skorPG = 0;
-            let terjawabPG = 0;
             const btnSubmit = document.getElementById('btnSubmitScore');
             
             soalPG.forEach((s, idx) => {
                 const selected = document.querySelector(`input[name="pg_${idx}"]:checked`);
-                if(selected) {
-                    terjawabPG++;
-                    if(parseInt(selected.value) === s.ans) { skorPG += 5; }
+                if (selected) {
+                    if (parseInt(selected.value) === s.ans) { skorPG += 5; }
                 }
             });
 
-            if(terjawabPG < 20) {
-                if(!confirm(`Kamu baru menjawab ${terjawabPG} dari 20 soal Pilihan Ganda. Yakin ingin mengumpulkan sekarang?`)) { return; }
-            }
-
             let ket = skorPG >= 70 ? 'TUNTAS' : 'REMEDIAL';
 
-            if(btnSubmit) {
+            if (btnSubmit) {
                 btnSubmit.disabled = true;
                 btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim ke Google Sheets...';
             }
 
             const payload = {
+                action: "kirim_nilai",
                 nama: currentUser.name,
                 kelas: currentUser.kelas,
                 nilai_lkpd: 0,
@@ -628,8 +665,8 @@
             })
             .then(res => res.json())
             .then(data => {
-                alert(`SKOR ANDA: ${skorPG} (${ket})\n\nNilai berhasil dikirim dan disinkronkan dengan Google Sheets!`);
-                if(data.scores) {
+                tampilPesan(`SKOR ANDA: ${skorPG} (${ket})\n\nNilai berhasil dikirim dan disinkronkan dengan Google Sheets!`);
+                if (data.scores) {
                     scores = data.scores;
                     renderRekapNilai();
                 }
@@ -638,8 +675,8 @@
             })
             .catch(err => {
                 console.error("Error:", err);
-                alert("Gagal mengirim nilai ke Google Sheets. Periksa koneksi internet.");
-                if(btnSubmit) {
+                tampilPesan("Gagal mengirim nilai ke Google Sheets. Periksa koneksi internet.");
+                if (btnSubmit) {
                     btnSubmit.disabled = false;
                     btnSubmit.innerHTML = '<i class="fas fa-paper-plane"></i> Coba Kirim Ulang';
                 }
@@ -648,10 +685,10 @@
 
         function renderRekapNilai() {
             const tbody = document.getElementById('tabel-rekap-body');
-            if(!tbody) return;
+            if (!tbody) return;
             tbody.innerHTML = '';
             
-            if(!scores || scores.length === 0) {
+            if (!scores || scores.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Belum ada data nilai yang masuk.</td></tr>`;
                 return;
             }
